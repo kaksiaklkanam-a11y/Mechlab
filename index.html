@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MechLab</title>
+<meta name="claude:search" content="MechLab is an interactive mechanical engineering playground. A dark industrial dashboard with progress tracking, a 3D electric motor simulator, a gearbox lab with gear ratios and torque, and a four-stroke and V6 engine lab, a physics playground and a drag-and-drop machine builder, with a Back button on every lab. The motor lab has voltage, load and field controls with live torque, current and back-EMF readouts. Similar to an engineering education lab or physics sandbox.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0e;--panel:#14161c;--panel2:#1b1e26;--line:#2a2e39;--text:#e8eaf0;--mute:#8b91a1;--purple:#8b5cf6;--blue:#38bdf8;--green:#34d399;--ui:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--ui);background-image:radial-gradient(circle at 15% 0%,#8b5cf622,transparent 40%),radial-gradient(circle at 90% 10%,#38bdf81a,transparent 35%)}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:#0a0b0ecc;backdrop-filter:blur(10px);z-index:5}
+.logo{font-weight:700;font-size:20px;letter-spacing:.5px;cursor:pointer;background:none;border:0;color:var(--text);font-family:var(--ui)}
+.logo b{color:var(--green)}
+.crumb{color:var(--mute);font-size:14px;font-family:var(--mono)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px;animation:fade .4s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(26px,5vw,40px);margin:8px 0 6px}h2{font-size:18px;margin:26px 0 12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:1.5px}
+p{color:var(--mute);line-height:1.6;margin:0 0 10px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;color:var(--text);font-family:var(--ui);transition:.25s}
+button.card{cursor:pointer}
+button.card:hover{transform:translateY(-3px);border-color:var(--purple);box-shadow:0 8px 30px #8b5cf633}
+.card.off{opacity:.5}.card h3{margin:8px 0 6px;font-size:18px}.card p{font-size:14px;margin:0}
+.tag{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.tag.on{color:var(--green);border-color:var(--green)}
+.bar{height:10px;background:var(--panel2);border-radius:9px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--blue),var(--green));transition:width .6s}
+.lab{display:grid;gap:14px;grid-template-columns:1.5fr 1fr}
+@media(max-width:800px){.lab{grid-template-columns:1fr}}
+#view{width:100%;height:min(60vh,440px);min-height:300px;border-radius:14px;border:1px solid var(--line);background:#0d0f14;overflow:hidden;position:relative;touch-action:pan-y}
+#view canvas{display:block}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--panel2);border-radius:10px;padding:10px}.stat small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:1px}.stat b{font-family:var(--mono);font-size:19px}
+.ctl{margin:12px 0}.ctl div{display:flex;justify-content:space-between;font-size:14px}.ctl span{font-family:var(--mono);color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--purple);height:28px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font-family:var(--ui);font-size:14px;cursor:pointer;transition:.2s}
+.btn:hover{border-color:var(--blue)}.btn.act{background:var(--purple);border-color:var(--purple)}
+.task{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:14px;color:var(--mute)}.task.done{color:var(--green)}
+.step{display:flex;gap:12px;margin:12px 0}.step em{font-style:normal;font-family:var(--mono);color:var(--bg);background:var(--green);border-radius:50%;min-width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+.step p{margin:0}.step strong{color:var(--text)}
+code{font-family:var(--mono);color:var(--blue);overflow-wrap:anywhere}
+html,body{overflow-x:hidden;max-width:100vw}
+.lab>*{min-width:0}.card{overflow-wrap:anywhere}
+.btn{min-height:44px}.back{font-weight:600;border-color:var(--purple)}.logo{min-height:44px}
+.btns .btn{flex:1 1 auto}
+.pagebar{display:none}
+@media(min-width:601px){.pagebar{display:block;max-width:1100px;margin:14px auto 0;padding:0 16px}.hdrback{display:none}.pagebar .back:hover{background:var(--purple)}}
+@media(max-width:600px){header{padding:8px 12px;gap:8px}.crumb{display:none}main{padding:14px 12px 32px}.grid{grid-template-columns:1fr}.card{padding:14px}.stat b{font-size:16px}.ctl div{font-size:15px}input[type=range]{height:40px}#view{height:52vh;min-height:280px}p{font-size:15px}.btn{padding:11px 14px;font-size:15px}.step{gap:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const {useState,useEffect,useRef}=React,h=React.createElement;
+const TASKS=[['spin','Spin the motor above 1,500 RPM'],['field','Strengthen the magnetic field to 1.4×'],['reverse','Reverse the polarity and spin backwards'],['stall','Stall the motor with a heavy load'],['g_reduce','Gearbox: build a reduction of 3:1 or more'],['g_over','Gearbox: build an overdrive (output twice as fast)'],['g_idler','Gearbox: equal input and output gears with a different idler between'],['e_cycle','Engine: watch all four strokes of the cycle'],['e_rev','Engine: rev the engine to 6,000 RPM'],['e_v6','Engine: switch to the V6'],['e_power','Engine: push the V6 past 150 kW'],['p_moon','Physics: land a shot on the Moon (g below 2)'],['p_45','Physics: land a drag-free shot at 45°'],['p_stop','Physics: push a block and watch friction stop it'],['p_elastic','Physics: run a perfectly elastic collision'],['m_shaft','Builder: join two parts with a shaft'],['m_drive','Builder: drive a gear through a gear mesh'],['m_reduce','Builder: lift a load the motor could not drive directly'],['m_jam','Builder: jam a machine with a loop of three meshed gears']];
+const LABS=[['motor','Electric Motor Lab','Rotor, stator, coils and magnetic field with live electrical readouts.',true],['engine','Engine Lab','Four-stroke cycle, valves, crankshaft and a V6.',true],['gear','Gearbox Lab','Mesh gears, ratios and mechanical advantage.',true],['physics','Physics Playground','Gravity, friction and momentum experiments.',true],['builder','Machine Builder','Drag and connect motors, shafts and gears.',true]];
+const load=()=>{try{return JSON.parse(localStorage.getItem('mechlab')||'')||{tasks:{},recent:[]}}catch(e){return{tasks:{},recent:[]}}};
+
+function Slider({label,unit,min,max,step,value,onChange}){
+  return h('div',{className:'ctl'},h('div',null,h('label',null,label),h('span',null,value.toFixed(step<1?2:0)+' '+unit)),
+    h('input',{type:'range',min,max,step,value,'aria-label':label,onChange:e=>onChange(+e.target.value)}));
+}
+const Stat=({k,v})=>h('div',{className:'stat'},h('small',null,k),h('b',null,v));
+
+function Dashboard({prog,open,reset}){
+  const done=Object.keys(prog.tasks).length,pct=Math.round(done/TASKS.length*100);
+  return h('main',null,
+    h('h1',null,'Welcome to Mech',h('span',{style:{color:'var(--green)'}},'Lab')),
+    h('p',null,'A playground where you learn how machines work by running them. Start with the motor lab: change a few sliders and watch the physics respond.'),
+    h('h2',null,'Laboratories'),
+    h('div',{className:'grid'},LABS.map(([id,name,desc,live])=>live
+      ?h('button',{key:id,className:'card',onClick:()=>open(id)},h('span',{className:'tag on'},'OPEN'),h('h3',null,name),h('p',null,desc))
+      :h('div',{key:id,className:'card off'},h('span',{className:'tag'},'NEXT UP'),h('h3',null,name),h('p',null,desc)))),
+    h('h2',null,'Learning progress'),
+    h('div',{className:'card'},h('div',{style:{display:'flex',justifyContent:'space-between'}},h('b',null,'Experiments'),h('span',{className:'crumb'},done+'/'+TASKS.length)),
+      h('div',{className:'bar'},h('i',{style:{width:pct+'%'}})),
+      TASKS.map(([id,t])=>h('div',{key:id,className:'task'+(prog.tasks[id]?' done':'')},prog.tasks[id]?'✔':'○',' ',t)),
+      done>0&&h('div',{className:'btns'},h('button',{className:'btn',onClick:reset},'Reset progress'))),
+    h('h2',null,'Recently explored'),
+    prog.recent.length?h('div',{className:'grid'},prog.recent.map((r,i)=>h('div',{key:i,className:'card'},h('span',{className:'tag'},r.when),h('p',{style:{marginTop:8,color:'var(--text)'}},r.text))))
+      :h('p',null,'Nothing yet. Open the Electric Motor Lab and complete an experiment.'));
+}
+
+function MotorLab({onTask}){
+  const [p,setP]=useState({V:12,load:0.05,field:1,pol:1,slow:0.03});
+  const [s,setS]=useState({rpm:0,I:0,T:0,emf:0,eff:0});
+  const pr=useRef(p);pr.current=p;
+  const mount=useRef(null),done=useRef(onTask);done.current=onTask;
+  useEffect(()=>{
+    const el=mount.current,W=()=>el.clientWidth,H=()=>el.clientHeight;
+    const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W(),H());el.appendChild(r.domElement);
+    const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,W()/H(),.1,100);cam.position.set(0,0,0);
+    const root=new THREE.Group();root.rotation.set(-.45,-.6,0);scene.add(root);
+    scene.add(new THREE.AmbientLight(0xffffff,.55));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(4,6,8);scene.add(dl);
+    const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:.6,roughness:.4},o));
+    const rotZ=g=>g.rotateX(Math.PI/2);
+    const stator=new THREE.Mesh(rotZ(new THREE.CylinderGeometry(2.7,2.7,2.6,48,1,true)),M(0x2a2e39,{transparent:true,opacity:.25,side:THREE.DoubleSide}));root.add(stator);
+    const mag=(x,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.6,2.2,2.4),M(c,{emissive:c,emissiveIntensity:.25}));m.position.x=x;root.add(m)};
+    mag(-2.9,0x8b5cf6);mag(2.9,0x38bdf8);
+    const lines=[],lm=new THREE.LineBasicMaterial({color:0x38bdf8,transparent:true});
+    [-.9,0,.9].forEach(y=>[-.8,.8].forEach(z=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-2.5,y,z),new THREE.Vector3(2.5,y,z)]);root.add(new THREE.Line(g,lm));
+      const c=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,8),new THREE.MeshBasicMaterial({color:0x38bdf8}));c.rotation.z=-Math.PI/2;c.position.set(0,y,z);root.add(c)}));
+    const rotor=new THREE.Group();root.add(rotor);
+    rotor.add(new THREE.Mesh(rotZ(new THREE.CylinderGeometry(.9,.9,2,32)),M(0x4b5263)));
+    rotor.add(new THREE.Mesh(rotZ(new THREE.CylinderGeometry(.2,.2,5.4,16)),M(0xcbd5e1)));
+    const cm=new THREE.MeshStandardMaterial({color:0x34d399,emissive:0x34d399,emissiveIntensity:.8});
+    [[-1.5,0,0,.12,.12,2.5],[1.5,0,0,.12,.12,2.5],[0,0,-1.25,3.1,.12,.12],[0,0,1.25,3.1,.12,.12]].forEach(a=>{const b=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),cm);b.position.set(a[0],a[1],a[2]);rotor.add(b)});
+    [0,Math.PI].forEach(t=>{const c=new THREE.Mesh(rotZ(new THREE.CylinderGeometry(.5,.5,.5,24,1,false,t,Math.PI)),M(0xd08a4a));c.position.z=-2.2;rotor.add(c)});
+    const resize=()=>{r.setSize(W(),H());cam.aspect=W()/H();cam.position.z=cam.aspect<1?20:14;cam.updateProjectionMatrix()};resize();
+    addEventListener('resize',resize);
+    let drag=false,lx=0,ly=0;const d=r.domElement;
+    d.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY};
+    addEventListener('pointerup',()=>drag=false);
+    d.onpointermove=e=>{if(!drag)return;root.rotation.y+=(e.clientX-lx)*.01;root.rotation.x+=(e.clientY-ly)*.01;lx=e.clientX;ly=e.clientY};
+    const R=1.2,J=.002,b=.0002;let w=0,th=0,last=performance.now(),n=0,raf;
+    const tick=t=>{
+      const q=pr.current,dt=Math.min((t-last)/1000,.05);last=t;const kE=.05*q.field,Vs=q.V*q.pol;let I=0,T=0;
+      for(let i=0;i<10;i++){const h2=dt/10;I=(Vs-kE*w)/R;T=kE*I;const sg=Math.abs(w)>.01?Math.sign(w):Math.sign(T);
+        if(Math.abs(w)<=.01&&Math.abs(T)<=q.load){w=0}else w+=(T-b*w-q.load*sg)/J*h2}
+      th+=w*dt*q.slow;rotor.rotation.z=th;
+      const dirPos=Math.cos(th)*Vs>=0;cm.color.set(dirPos?0x34d399:0x8b5cf6);cm.emissive.set(dirPos?0x34d399:0x8b5cf6);
+      lm.opacity=.2+.4*q.field/1.5;
+      if(++n%6===0){const rpm=w*60/(2*Math.PI),pe=Vs*I,pm=(T-b*w)*w;
+        setS({rpm,I,T,emf:kE*w,eff:Math.abs(pe)>1?Math.max(0,Math.min(100,pm/pe*100)):0});
+        if(Math.abs(rpm)>1500&&q.pol>0)done.current('spin');
+        if(q.field>=1.4&&Math.abs(rpm)>200)done.current('field');
+        if(rpm<-300)done.current('reverse');
+        if(Math.abs(rpm)<5&&q.load>=.55&&q.V>=8)done.current('stall')}
+      r.render(scene,cam);raf=requestAnimationFrame(tick)};
+    raf=requestAnimationFrame(tick);
+    return()=>{cancelAnimationFrame(raf);removeEventListener('resize',resize);r.dispose();el.removeChild(d)};
+  },[]);
+  const set=k=>v=>setP(o=>Object.assign({},o,{[k]:v}));
+  const steps=[['Current','The supply pushes current <code>I = (V − E) / R</code> through the coil, where <code>E</code> is the back-EMF.'],['Force','A current-carrying wire in a magnetic field feels a force <code>F = B·I·L</code>. The two coil sides get opposite forces, forming a torque.'],['Commutator','The split ring flips the current direction every half turn (the coil colour switches), so the torque keeps pushing the same way.'],['Back-EMF','A spinning coil generates its own opposing voltage <code>E = kE·ω</code>. The motor speeds up until E nearly cancels V, which sets its top speed.']];
+  return h('main',null,
+    h('h1',null,'Electric Motor Lab'),
+    h('p',null,'A brushed DC motor: permanent magnets (purple N, blue S) form the stator, and the green coil on the rotor spins. Drag the 3D view to look around.'),
+    h('div',{className:'lab'},
+      h('div',null,h('div',{id:'view',ref:mount,'aria-label':'3D electric motor'}),
+        h('div',{className:'card',style:{marginTop:14}},h('b',null,'How electricity makes things spin'),
+          steps.map((x,i)=>h('div',{className:'step',key:i},h('em',null,i+1),h('p',null,h('strong',null,x[0]+'. '),h('span',{dangerouslySetInnerHTML:{__html:x[1]}})))))),
+      h('div',null,
+        h('div',{className:'stats'},h(Stat,{k:'Speed',v:s.rpm.toFixed(0)+' RPM'}),h(Stat,{k:'Current',v:s.I.toFixed(1)+' A'}),h(Stat,{k:'Torque',v:s.T.toFixed(2)+' N·m'}),h(Stat,{k:'Back-EMF',v:s.emf.toFixed(1)+' V'}),h(Stat,{k:'Efficiency',v:s.eff.toFixed(0)+' %'}),h(Stat,{k:'Polarity',v:p.pol>0?'Forward':'Reverse'})),
+        h('div',{className:'card'},
+          h(Slider,{label:'Supply voltage',unit:'V',min:0,max:24,step:.5,value:p.V,onChange:set('V')}),
+          h(Slider,{label:'Mechanical load',unit:'N·m',min:0,max:.6,step:.01,value:p.load,onChange:set('load')}),
+          h(Slider,{label:'Magnetic field strength',unit:'×',min:.5,max:1.5,step:.05,value:p.field,onChange:set('field')}),
+          h('div',{className:'ctl'},h('div',null,h('label',null,'Animation speed'),h('span',null,'slow motion')),
+            h('div',{className:'btns'},[['Real-ish',.1],['Slow',.03],['Very slow',.01]].map(([l,v])=>h('button',{key:l,className:'btn'+(p.slow===v?' act':''),onClick:()=>set('slow')(v)},l)))),
+          h('div',{className:'btns'},h('button',{className:'btn',onClick:()=>set('pol')(-p.pol)},'⇄ Reverse polarity'),h('button',{className:'btn',onClick:()=>setP({V:12,load:.05,field:1,pol:1,slow:.03})},'Reset')),
+          h('p',{style:{marginTop:12,fontSize:13}},'Motor model: R = 1.2 Ω, kT = kE = 0.05 V·s/rad × field. Real speeds are too fast to see, so the animation is slowed down; the readouts are true values.')),
+        h('div',{className:'card',style:{marginTop:14}},h('b',null,'Experiments'),TASKS.filter(x=>!/^[gepm]_/.test(x[0])).map(([id,t])=>h('div',{key:id,className:'task'},'○ ',t))))));
+}
+
+function GearLab({onTask}){
+  const [g,setG]=useState({A:12,B:24,C:30,rpm:120,tin:2,run:true});
+  const gr=useRef(g);gr.current=g;const cv=useRef(null);
+  useEffect(()=>{
+    const c=cv.current,x=c.getContext('2d');let raf,last=performance.now(),th=0;
+    const fit=()=>{const d=devicePixelRatio||1;c.width=c.clientWidth*d;c.height=c.clientHeight*d;x.setTransform(d,0,0,d,0,0)};fit();addEventListener('resize',fit);
+    const gear=(cx,cy,N,m,ang,col)=>{const r=N*m/2,ro=r+m,rr=r-1.25*m,p=2*Math.PI/N;x.beginPath();
+      for(let i=0;i<N;i++){const a=ang+i*p;[[rr,-.5],[rr,-.28],[ro,-.15],[ro,.15],[rr,.28]].forEach(([k,f],j)=>{const t=a+f*p;x[(i+j)?'lineTo':'moveTo'](cx+k*Math.cos(t),cy+k*Math.sin(t))})}
+      x.closePath();x.fillStyle='#1b1e26';x.fill();x.lineWidth=2;x.strokeStyle=col;x.stroke();
+      x.beginPath();x.arc(cx,cy,rr*.35,0,7);x.stroke();x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+rr*.9*Math.cos(ang),cy+rr*.9*Math.sin(ang));x.stroke();
+      x.fillStyle=col;x.font='600 '+Math.max(11,Math.min(18,r*.35))+'px JetBrains Mono, monospace';x.textAlign='center';x.fillText(N+'T',cx,cy+rr*.62)};
+    const tick=t=>{
+      const q=gr.current,dt=Math.min((t-last)/1000,.05);last=t;if(q.run)th+=q.rpm*2*Math.PI/60*dt*.1;
+      const w=c.clientWidth,hh=c.clientHeight;x.clearRect(0,0,w,hh);
+      const m=Math.min(w*.94/(q.A+q.B+q.C),hh*.8/Math.max(q.A,q.B,q.C));
+      const rA=q.A*m/2,rB=q.B*m/2,rC=q.C*m/2,left=(w-2*(rA+rB+rC))/2,cy=hh/2;
+      const tB=Math.PI-(th*q.A+Math.PI)/q.B,tC=Math.PI-(tB*q.B+Math.PI)/q.C;
+      gear(left+rA,cy,q.A,m,th,'#8b5cf6');gear(left+2*rA+rB,cy,q.B,m,tB,'#38bdf8');gear(left+2*rA+2*rB+rC,cy,q.C,m,tC,'#34d399');
+      raf=requestAnimationFrame(tick)};
+    raf=requestAnimationFrame(tick);
+    return()=>{cancelAnimationFrame(raf);removeEventListener('resize',fit)};
+  },[]);
+  useEffect(()=>{const r=g.C/g.A;if(r>=3)onTask('g_reduce');if(r<=.5)onTask('g_over');if(g.A===g.C&&g.B!==g.A)onTask('g_idler')},[g.A,g.B,g.C]);
+  const set=k=>v=>setG(o=>Object.assign({},o,{[k]:v}));
+  const ratio=g.C/g.A,rpmOut=g.rpm/ratio,eff=.98*.98,tOut=g.tin*ratio*eff,wIn=g.rpm*2*Math.PI/60,pIn=g.tin*wIn,pOut=tOut*rpmOut*2*Math.PI/60;
+  const presets=[['4:1 reduction',{A:12,B:20,C:48}],['Overdrive',{A:36,B:20,C:12}],['1:1 with idler',{A:24,B:12,C:24}]];
+  const steps=[['Gear ratio','Meshing gears share the same tooth speed, so <code>ratio = teeth(out) / teeth(in)</code>. Output RPM is <code>RPM(in) / ratio</code>.'],['Mechanical advantage','Gears trade speed for torque. A ratio above 1 slows the output but multiplies torque by the same factor: <code>T(out) = T(in) × ratio × efficiency</code>.'],['The idler','The middle gear flips the direction but cancels out of the ratio. Only the first and last gears matter, which is why a 1:1 train can use any idler size.'],['Losses','Each mesh wastes a little energy as friction (2% here), so power out is always slightly less than power in.']];
+  return h('main',null,
+    h('h1',null,'Gearbox Lab'),
+    h('p',null,'A three-gear train: the purple input gear drives a blue idler, which drives the green output gear. Change the tooth counts and watch speed and torque trade off. The animation runs at 10% of real speed.'),
+    h('div',{className:'lab'},
+      h('div',null,h('div',{id:'view'},h('canvas',{ref:cv,style:{width:'100%',height:'100%'},'aria-label':'Gear train'})),
+        h('div',{className:'card',style:{marginTop:14}},h('b',null,ratio>1?'Speed reduction: slower output, more torque':ratio<1?'Overdrive: faster output, less torque':'Direct drive: same speed and torque (minus losses)'),
+          steps.map((s2,i)=>h('div',{className:'step',key:i},h('em',null,i+1),h('p',null,h('strong',null,s2[0]+'. '),h('span',{dangerouslySetInnerHTML:{__html:s2[1]}})))))),
+      h('div',null,
+        h('div',{className:'stats'},h(Stat,{k:'Gear ratio',v:ratio.toFixed(2)+' : 1'}),h(Stat,{k:'Output speed',v:rpmOut.toFixed(0)+' RPM'}),h(Stat,{k:'Output torque',v:tOut.toFixed(2)+' N·m'}),h(Stat,{k:'Mech. advantage',v:ratio.toFixed(2)+'×'}),h(Stat,{k:'Power in',v:pIn.toFixed(0)+' W'}),h(Stat,{k:'Power out',v:pOut.toFixed(0)+' W'})),
+        h('div',{className:'card'},
+          h(Slider,{label:'Input gear teeth',unit:'T',min:8,max:48,step:1,value:g.A,onChange:set('A')}),
+          h(Slider,{label:'Idler gear teeth',unit:'T',min:8,max:48,step:1,value:g.B,onChange:set('B')}),
+          h(Slider,{label:'Output gear teeth',unit:'T',min:8,max:48,step:1,value:g.C,onChange:set('C')}),
+          h(Slider,{label:'Input speed',unit:'RPM',min:10,max:600,step:10,value:g.rpm,onChange:set('rpm')}),
+          h(Slider,{label:'Input torque',unit:'N·m',min:.5,max:10,step:.5,value:g.tin,onChange:set('tin')}),
+          h('div',{className:'btns'},h('button',{className:'btn',onClick:()=>set('run')(!g.run)},g.run?'Pause':'Resume'),presets.map(([l,v])=>h('button',{key:l,className:'btn',onClick:()=>setG(o=>Object.assign({},o,v))},l)))),
+        h('div',{className:'card',style:{marginTop:14}},h('b',null,'Experiments'),TASKS.filter(x=>x[0][0]==='g').map(([id,t])=>h('div',{key:id,className:'task'},'○ ',t.replace('Gearbox: ','')))))));
+}
+
+function EngineLab({onTask}){
+  const [e,setE]=useState({mode:'single',rpm:1500,thr:.6,slow:.03,run:true});
+  const [s,setS]=useState({c:0,P:0,v:0,pw:0,tq:0,cs:[]});
+  const er=useRef(e);er.current=e;const cv=useRef(null),seen=useRef(0),step=useRef(0),tk=useRef(onTask);tk.current=onTask;
+  useEffect(()=>{
+    const c=cv.current,x=c.getContext('2d'),l=3.33,D=Math.PI/180;let cam=0,last=performance.now(),n=0,raf;
+    const fit=()=>{const d=devicePixelRatio||1;c.width=c.clientWidth*d;c.height=c.clientHeight*d;x.setTransform(d,0,0,d,0,0)};fit();addEventListener('resize',fit);
+    const dist=a=>Math.cos(a)+Math.sqrt(l*l-Math.pow(Math.sin(a),2));
+    const press=(cc,sp,th)=>{const d=l+1.25-sp,pin=.35+.65*th;return cc<180?pin*.95:cc<360?pin*Math.pow(2.25/d,1.35):cc<540?pin*68*Math.pow(.25/d,1.3):pin*1.1};
+    const gas=(cc,P)=>cc<180?'rgba(56,189,248,.35)':cc<360?'rgba(139,92,246,'+(.25+Math.min(.6,P/40))+')':cc<540?(cc<395?'rgba(250,204,21,.85)':'rgba(52,211,153,'+(.85-(cc-360)/180*.5)+')'):'rgba(139,145,161,.3)';
+    const cyl=(cx,cy,sc,beta,k,cc,th,thr,label)=>{
+      const psi=(th+120*k)*D,b=beta*D,sp=dist(psi-b),P=press(cc,sp,thr),top=-(l+1.55)*sc;
+      const px=cx+sc*Math.sin(psi),py=cy-sc*Math.cos(psi);
+      x.strokeStyle='#2a2e39';x.lineWidth=2;x.beginPath();x.arc(cx,cy,sc,0,7);x.stroke();
+      x.strokeStyle='#8b91a1';x.lineWidth=4;x.beginPath();x.moveTo(cx,cy);x.lineTo(px,py);x.stroke();
+      x.save();x.translate(cx,cy);x.rotate(b);
+      x.fillStyle=gas(cc,P);x.fillRect(-.7*sc,top,1.4*sc,-(sp+.3)*sc-top);
+      x.strokeStyle='#4b5263';x.lineWidth=3;x.beginPath();x.moveTo(-.75*sc,top);x.lineTo(-.75*sc,-(l-1.1)*sc);x.moveTo(.75*sc,top);x.lineTo(.75*sc,-(l-1.1)*sc);x.moveTo(-.75*sc,top);x.lineTo(.75*sc,top);x.stroke();
+      const dx=px-cx,dy=py-cy,lx=dx*Math.cos(b)+dy*Math.sin(b),ly=-dx*Math.sin(b)+dy*Math.cos(b);
+      x.strokeStyle='#38bdf8';x.lineWidth=3;x.beginPath();x.moveTo(0,-sp*sc);x.lineTo(lx,ly);x.stroke();
+      x.fillStyle='#2a2e39';x.strokeStyle='#8b5cf6';x.lineWidth=2;x.fillRect(-.7*sc,-(sp+.3)*sc,1.4*sc,.55*sc);x.strokeRect(-.7*sc,-(sp+.3)*sc,1.4*sc,.55*sc);
+      const vi=cc<180?Math.sin(cc*D)*.3:0,ve=cc>=540?Math.sin((cc-540)*D)*.3:0;
+      [[-.4,vi,'#38bdf8'],[.4,ve,'#8b91a1']].forEach(([vx,lf,col])=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(vx*sc,top-.5*sc);x.lineTo(vx*sc,top+lf*sc);x.stroke();x.beginPath();x.moveTo((vx-.17)*sc,top+lf*sc);x.lineTo((vx+.17)*sc,top+lf*sc);x.stroke()});
+      x.strokeStyle='#e8eaf0';x.lineWidth=2;x.beginPath();x.moveTo(0,top-.6*sc);x.lineTo(0,top);x.stroke();
+      if(cc>350&&cc<385){x.fillStyle='#facc15';x.beginPath();x.arc(0,top+.1*sc,.18*sc,0,7);x.fill()}
+      if(label){x.fillStyle='#8b91a1';x.font='600 '+Math.max(10,sc*.5)+'px JetBrains Mono, monospace';x.textAlign='center';x.fillText(label,0,top-.8*sc)}
+      x.restore();
+      x.fillStyle='#8b5cf6';x.beginPath();x.arc(px,py,.14*sc,0,7);x.fill();
+      return{P,sp}};
+    const tick=t=>{
+      const q=er.current,dt=Math.min((t-last)/1000,.05);last=t;
+      if(q.run)cam+=q.rpm*6*dt*q.slow;if(step.current){cam+=step.current;step.current=0}
+      cam=((cam%720)+720)%720;const w=c.clientWidth,hh=c.clientHeight;x.clearRect(0,0,w,hh);
+      const th=cam%360,cs=[];let c1=0,info={P:0};
+      if(q.mode==='single'){const sc=Math.min(hh/8,w/5);c1=cam;info=cyl(w/2,hh-1.6*sc,sc,0,0,cam,th,q.thr,'')}
+      else{const sc=Math.min(hh/7.5,w/21),fire=[[0,30,30,1],[2,150,30,2],[1,270,30,3],[2,450,-30,4],[1,570,-30,5],[0,690,-30,6]];
+        fire.forEach(([k,f,bt,no])=>{const cc=((cam-f+360)%720+720)%720;const o=cyl(w*(1/6+k/3),hh-1.6*sc,sc,bt,k,cc,th,q.thr,String(no));cs[no-1]=cc;if(no===1){c1=cc;info=o}})}
+      seen.current|=1<<Math.floor(c1/180);
+      if(++n%6===0){const om=q.rpm*2*Math.PI/60,N=q.mode==='single'?1:6,bm=2+10*q.thr,pw=bm*1e5*N*.0005*q.rpm/120/1000,a=th*D,
+          v=om*.043*Math.abs(Math.sin(a)+Math.sin(a)*Math.cos(a)/Math.sqrt(l*l-Math.pow(Math.sin(a),2)));
+        setS({c:Math.floor(c1),P:info.P,v,pw,tq:pw*1000/om,cs});
+        if(seen.current===15)tk.current('e_cycle');if(q.rpm>=6000)tk.current('e_rev');if(q.mode==='v6'&&pw>=150)tk.current('e_power')}
+      raf=requestAnimationFrame(tick)};
+    raf=requestAnimationFrame(tick);
+    return()=>{cancelAnimationFrame(raf);removeEventListener('resize',fit)};
+  },[]);
+  useEffect(()=>{if(e.mode==='v6')onTask('e_v6')},[e.mode]);
+  const set=k=>v=>setE(o=>Object.assign({},o,{[k]:v}));
+  const names=['Intake','Compression','Power','Exhaust'],v6=e.mode==='v6';
+  const steps=[['Intake','The intake valve opens and the piston moves down, drawing in air and fuel.'],['Compression','Both valves close and the piston rises, squeezing the mixture to about 9× less volume. Pressure climbs as <code>P ∝ V<sup>−1.35</sup></code>.'],['Power','The spark ignites the mixture. Hot expanding gas shoves the piston down. This is the only stroke that produces work.'],['Exhaust','The exhaust valve opens and the rising piston pushes burnt gas out.'],['Crankshaft','The connecting rod turns up-and-down motion into rotation. Piston position is <code>s = r·cosθ + √(l² − r²·sin²θ)</code>. One full cycle takes two crank revolutions (720°).']];
+  return h('main',null,
+    h('h1',null,'Engine Lab'),
+    h('p',null,'A four-stroke petrol engine. Blue is fresh mixture, purple is compressed, yellow-green is combustion and grey is exhaust. Intake valve on the left, exhaust on the right, spark plug in the middle.'),
+    h('div',{className:'lab'},
+      h('div',null,h('div',{id:'view'},h('canvas',{ref:cv,style:{width:'100%',height:'100%'},'aria-label':'Engine cutaway'})),
+        h('div',{className:'card',style:{marginTop:14}},h('b',null,v6?'V6: six cylinders, one crankshaft':'How a four-stroke engine works'),
+          v6&&h('p',{style:{marginTop:8}},'Two banks of three cylinders sit 60° apart. Each of the three crank pins is shared by one cylinder from each bank. Cylinders are numbered in firing order (1-2-3-4-5-6) and the chips below light up when a cylinder is on its power stroke. With plain 120° crank pins a 60° V6 fires at uneven gaps (one 60° and one 180° gap); real engines use split crank pins to even it out.'),v6&&h('div',{className:'btns',style:{marginBottom:8}},[0,1,2,3,4,5].map(i=>{const st=Math.min(3,Math.floor((s.cs[i]||0)/180));return h('span',{key:i,className:'tag'+(st===2?' on':''),style:{padding:'8px 12px'}},(i+1)+' '+names[st])})),
+          steps.map((s2,i)=>h('div',{className:'step',key:i},h('em',null,i+1),h('p',null,h('strong',null,s2[0]+'. '),h('span',{dangerouslySetInnerHTML:{__html:s2[1]}})))))),
+      h('div',null,
+        h('div',{className:'stats'},h(Stat,{k:v6?'Cylinder 1':'Stroke',v:names[Math.min(3,Math.floor(s.c/180))]}),h(Stat,{k:'Cycle angle',v:s.c+'°'}),h(Stat,{k:'Cylinder pressure',v:s.P.toFixed(1)+' bar'}),h(Stat,{k:'Piston speed',v:s.v.toFixed(1)+' m/s'}),h(Stat,{k:'Power',v:s.pw.toFixed(1)+' kW'}),h(Stat,{k:'Torque',v:s.tq.toFixed(0)+' N·m'}),h(Stat,{k:'Displacement',v:(v6?3:.5).toFixed(1)+' L'}),h(Stat,{k:'Mean piston speed',v:(2*.086*e.rpm/60).toFixed(1)+' m/s'})),
+        h('div',{className:'card'},
+          h('div',{className:'btns',style:{marginTop:0}},[['single','Single cylinder'],['v6','V6']].map(([m,l2])=>h('button',{key:m,className:'btn'+(e.mode===m?' act':''),onClick:()=>set('mode')(m)},l2))),
+          h(Slider,{label:'Engine speed',unit:'RPM',min:600,max:7000,step:100,value:e.rpm,onChange:set('rpm')}),
+          h(Slider,{label:'Throttle',unit:'of full',min:.1,max:1,step:.05,value:e.thr,onChange:set('thr')}),
+          h('div',{className:'ctl'},h('div',null,h('label',null,'Animation speed'),h('span',null,'slow motion')),
+            h('div',{className:'btns'},[['Slow',.01],['Medium',.03],['Fast',.08]].map(([l2,v])=>h('button',{key:l2,className:'btn'+(e.slow===v?' act':''),onClick:()=>set('slow')(v)},l2)))),
+          h('div',{className:'btns'},h('button',{className:'btn',onClick:()=>set('run')(!e.run)},e.run?'Pause':'Resume'),h('button',{className:'btn',onClick:()=>{step.current+=90}},'Step +90°')),
+          h('p',{style:{marginTop:12,fontSize:13}},'Shown at '+Math.round(e.slow*100)+'% of real time ('+(e.rpm/60*e.slow).toFixed(1)+' crank turns per second). Engine: 86 mm bore and stroke, 0.5 L per cylinder. Power = BMEP × displacement × RPM / 120, with BMEP rising from 3 to 12 bar with throttle. Pressure uses a simple gas-compression model.')),
+        h('div',{className:'card',style:{marginTop:14}},h('b',null,'Experiments'),TASKS.filter(x=>x[0][0]==='e').map(([id,t])=>h('div',{key:id,className:'task'},'○ ',t.replace('Engine: ','')))))));
+}
+
+function PhysicsLab({onTask}){
+  const [x,setX]=useState('grav');
+  const [p,setP]=useState({g:9.81,v:20,ang:45,drag:0,m:5,inc:25,mus:.6,muk:.4,m1:4,v1:6,m2:2,v2:-2,e:1});
+  const [st,setSt]=useState([]);
+  const pr=useRef({x,p});pr.current={x,p};
+  const cv=useRef(null),cmd=useRef(['launch','breset','creset']),tk=useRef(onTask);tk.current=onTask;
+  useEffect(()=>{
+    const c=cv.current,cx=c.getContext('2d'),D=Math.PI/180,G=9.81;let raf,last=performance.now(),n=0;
+    const fit=()=>{const d=devicePixelRatio||1;c.width=c.clientWidth*d;c.height=c.clientHeight*d;cx.setTransform(d,0,0,d,0,0)};fit();addEventListener('resize',fit);
+    let pj={on:false,t:0,x:0,y:0,vx:0,vy:0,trail:[],range:null,peak:0},bk={s:.5,v:0,moving:false},ct={x1:3,x2:17,v1:0,v2:0,hit:null};
+    const arrow=(x0,y0,dx,dy,col,lab)=>{cx.strokeStyle=cx.fillStyle=col;cx.lineWidth=2;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x0+dx,y0+dy);cx.stroke();const a=Math.atan2(dy,dx);cx.beginPath();cx.moveTo(x0+dx,y0+dy);cx.lineTo(x0+dx-7*Math.cos(a-.4),y0+dy-7*Math.sin(a-.4));cx.lineTo(x0+dx-7*Math.cos(a+.4),y0+dy-7*Math.sin(a+.4));cx.fill();if(lab)cx.fillText(lab,x0+dx*1.1+4,y0+dy*1.1)};
+    const tick=t=>{
+      const dt=Math.min((t-last)/1000,.05);last=t;const {x:ex,p:q}=pr.current,w=c.clientWidth,hh=c.clientHeight;
+      while(cmd.current.length){const k=cmd.current.shift();
+        if(k==='launch'){const a=q.ang*D;pj={on:true,t:0,x:0,y:0,vx:q.v*Math.cos(a),vy:q.v*Math.sin(a),trail:[[0,0]],range:null,peak:0}}
+        if(k==='pushd'||k==='pushu')bk.v=k==='pushd'?4:-4;
+        if(k==='breset')bk={s:.5,v:0,moving:false};
+        if(k==='creset')ct={x1:3,x2:17,v1:q.v1,v2:q.v2,hit:null}}
+      cx.clearRect(0,0,w,hh);cx.font='12px JetBrains Mono, monospace';cx.textAlign='left';let rows=[];
+      if(ex==='grav'){
+        const a=q.ang*D,R=q.v*q.v*Math.sin(2*a)/q.g,H=Math.pow(q.v*Math.sin(a),2)/(2*q.g),T=2*q.v*Math.sin(a)/q.g;
+        if(pj.on){for(let i=0;i<4;i++){const h2=dt/4,sp=Math.hypot(pj.vx,pj.vy);pj.vx-=q.drag*sp*pj.vx*h2;pj.vy-=(q.g+q.drag*sp*pj.vy)*h2;pj.x+=pj.vx*h2;pj.y+=pj.vy*h2;pj.t+=h2;pj.peak=Math.max(pj.peak,pj.y);
+          if(pj.y<0){pj.y=0;pj.on=false;pj.range=pj.x;if(Math.abs(q.ang-45)<1.5&&q.drag===0)tk.current('p_45');if(q.g<2)tk.current('p_moon');break}}
+          pj.trail.push([pj.x,pj.y])}
+        const sc=Math.min((w-60)/Math.max(R,pj.range||0,1),(hh-60)/Math.max(H*1.15,1)),x0=30,gy=hh-30;
+        cx.strokeStyle='#4b5263';cx.fillStyle='#8b91a1';cx.lineWidth=1;cx.beginPath();cx.moveTo(0,gy);cx.lineTo(w,gy);cx.stroke();
+        const step=[1,2,5,10,20,50,100,200,500,1000].find(s=>Math.max(R,1)/s<=8)||1000;
+        for(let m=0;m<=Math.max(R,pj.range||0)*1.05;m+=step){cx.beginPath();cx.moveTo(x0+m*sc,gy);cx.lineTo(x0+m*sc,gy+5);cx.stroke();cx.fillText(m+'m',x0+m*sc-8,gy+18)}
+        cx.setLineDash([4,4]);cx.strokeStyle='#8b5cf6';cx.beginPath();for(let i=0;i<=60;i++){const tt=T*i/60;cx.lineTo(x0+q.v*Math.cos(a)*tt*sc,gy-(q.v*Math.sin(a)*tt-.5*q.g*tt*tt)*sc)}cx.stroke();cx.setLineDash([]);
+        cx.strokeStyle='#34d399';cx.lineWidth=2;cx.beginPath();pj.trail.forEach(([px,py],i)=>cx[i?'lineTo':'moveTo'](x0+px*sc,gy-py*sc));cx.stroke();
+        cx.fillStyle='#38bdf8';cx.beginPath();cx.arc(x0+pj.x*sc,gy-pj.y*sc,7,0,7);cx.fill();arrow(x0,gy,40*Math.cos(a),-40*Math.sin(a),'#8b5cf6','');
+        rows=[['Time',pj.t.toFixed(2)+' s'],['Height',pj.y.toFixed(1)+' m'],['Distance',pj.x.toFixed(1)+' m'],['Speed',Math.hypot(pj.vx,pj.vy).toFixed(1)+' m/s'],['Predicted range',R.toFixed(1)+' m'],['Predicted peak',H.toFixed(1)+' m'],['Flight time',T.toFixed(2)+' s'],['Measured range',pj.range==null?'in flight':pj.range.toFixed(1)+' m']];
+      }else if(ex==='fric'){
+        const th=q.inc*D,m=q.m,W=m*G,N=W*Math.cos(th),Fd=W*Math.sin(th),fmax=q.mus*N,fk=Math.min(q.muk,q.mus)*N;
+        for(let i=0;i<8;i++){const h2=dt/8;
+          if(bk.v===0){if(Fd>fmax)bk.v=1e-3}
+          else{const sg=bk.v>0?1:-1,nv=bk.v+(Fd-sg*fk)/m*h2;
+            if(nv*bk.v<=0){bk.v=0;if(bk.moving&&bk.s>.2&&bk.s<9.3)tk.current('p_stop');bk.moving=false}else bk.v=nv;
+            if(Math.abs(bk.v)>.3)bk.moving=true}
+          bk.s+=bk.v*h2;if(bk.s>9.3){bk.s=9.3;bk.v=0;bk.moving=false}if(bk.s<0){bk.s=0;bk.v=0;bk.moving=false}}
+        const gy=hh-20,Lp=Math.min(.85*w/Math.max(Math.cos(th),.3),.75*hh/Math.max(Math.sin(th),.15)),x0=(w-Lp*Math.cos(th))/2,ty=gy-Lp*Math.sin(th),ux=Math.cos(th),uy=Math.sin(th),kp=Lp/10;
+        cx.fillStyle='#14161c';cx.strokeStyle='#4b5263';cx.lineWidth=2;cx.beginPath();cx.moveTo(x0,ty);cx.lineTo(x0+Lp*ux,gy);cx.lineTo(x0,gy);cx.closePath();cx.fill();cx.stroke();
+        const bs=18+m,px=x0+ux*bk.s*kp,py=ty+uy*bk.s*kp;
+        cx.save();cx.translate(px,py);cx.rotate(th);cx.fillStyle='#8b5cf6';cx.fillRect(-bs/2,-bs,bs,bs);cx.restore();
+        const bx=px+Math.sin(th)*bs/2,by=py-Math.cos(th)*bs/2,ka=45/W,fr=bk.v===0?(Fd>fmax?-fk:-Fd):-(bk.v>0?1:-1)*fk;
+        arrow(bx,by,0,W*ka,'#e8eaf0','W');arrow(bx,by,Math.sin(th)*N*ka,-Math.cos(th)*N*ka,'#38bdf8','N');arrow(bx,by,ux*fr*ka,uy*fr*ka,'#34d399','f');
+        const acc=bk.v===0?(Fd>fmax?(Fd-fk)/m:0):(Fd-(bk.v>0?1:-1)*fk)/m;
+        rows=[['Weight (mg)',W.toFixed(1)+' N'],['Normal force',N.toFixed(1)+' N'],['Down-slope pull',Fd.toFixed(1)+' N'],['Max static friction',fmax.toFixed(1)+' N'],['Kinetic friction',fk.toFixed(1)+' N'],['Acceleration',acc.toFixed(2)+' m/s²'],['Speed',Math.abs(bk.v).toFixed(2)+' m/s'],['Status',bk.v!==0?'Sliding':Fd>fmax?'About to slip':'Held by friction']];
+      }else{
+        const hw=m=>.3+.05*m,L=20,sc=(w-40)/L,gy=hh*.6,h1=hw(q.m1),h2=hw(q.m2);
+        for(let i=0;i<4;i++){const s=dt/4;ct.x1+=ct.v1*s;ct.x2+=ct.v2*s;
+          if(ct.x1-h1<0&&ct.v1<0)ct.v1=-ct.v1;if(ct.x2+h2>L&&ct.v2>0)ct.v2=-ct.v2;
+          if(ct.x2-ct.x1<=h1+h2&&ct.v1>ct.v2){const a1=ct.v1,a2=ct.v2,M=q.m1+q.m2,e=q.e,b1=((q.m1-e*q.m2)*a1+(1+e)*q.m2*a2)/M,b2=((q.m2-e*q.m1)*a2+(1+e)*q.m1*a1)/M,ov=h1+h2-(ct.x2-ct.x1);
+            ct.hit={p0:q.m1*a1+q.m2*a2,k0:.5*q.m1*a1*a1+.5*q.m2*a2*a2,p1:q.m1*b1+q.m2*b2,k1:.5*q.m1*b1*b1+.5*q.m2*b2*b2};ct.v1=b1;ct.v2=b2;ct.x1-=ov/2;ct.x2+=ov/2;if(e>=.99)tk.current('p_elastic')}}
+        cx.strokeStyle='#4b5263';cx.lineWidth=2;cx.beginPath();cx.moveTo(20,gy+16);cx.lineTo(w-20,gy+16);cx.moveTo(20,gy-40);cx.lineTo(20,gy+16);cx.moveTo(w-20,gy-40);cx.lineTo(w-20,gy+16);cx.stroke();
+        [[ct.x1,h1,'#8b5cf6',q.m1,ct.v1],[ct.x2,h2,'#38bdf8',q.m2,ct.v2]].forEach(([px,hw2,col,mm,vv])=>{const X=20+px*sc;cx.fillStyle=col;cx.fillRect(X-hw2*sc,gy-24,2*hw2*sc,30);cx.fillStyle='#0a0b0e';cx.fillText(mm+'kg',X-14,gy-5);cx.fillStyle='#8b91a1';cx.beginPath();cx.arc(X-hw2*sc*.6,gy+10,6,0,7);cx.arc(X+hw2*sc*.6,gy+10,6,0,7);cx.fill();if(Math.abs(vv)>.05)arrow(X,gy-36,Math.max(-60,Math.min(60,vv*6)),0,col,'')});
+        const f1=v=>v.toFixed(1);
+        rows=[['Total momentum',f1(q.m1*ct.v1+q.m2*ct.v2)+' kg·m/s'],['Kinetic energy',f1(.5*q.m1*ct.v1*ct.v1+.5*q.m2*ct.v2*ct.v2)+' J'],['Cart 1 speed',ct.v1.toFixed(2)+' m/s'],['Cart 2 speed',ct.v2.toFixed(2)+' m/s'],['Momentum before hit',ct.hit?f1(ct.hit.p0):'—'],['Momentum after hit',ct.hit?f1(ct.hit.p1):'—'],['Energy before hit',ct.hit?f1(ct.hit.k0)+' J':'—'],['Energy after hit',ct.hit?f1(ct.hit.k1)+' J':'—']];
+      }
+      if(++n%6===0)setSt(rows);
+      raf=requestAnimationFrame(tick)};
+    raf=requestAnimationFrame(tick);
+    return()=>{cancelAnimationFrame(raf);removeEventListener('resize',fit)};
+  },[]);
+  const set=k=>v=>setP(o=>Object.assign({},o,{[k]:v}));
+  const pick=(k,c)=>{setX(k);cmd.current.push(c)};
+  const info={
+    grav:[['Gravity','Gravity accelerates everything downward at g, whatever its mass. A feather and a hammer fall together on the Moon.'],['Two motions','Horizontal speed stays constant while vertical speed changes by g every second. Range <code>R = v²·sin2θ / g</code> is largest at 45° without air drag.'],['Air drag','Drag grows with speed squared, so it shortens the arc. The dotted line is the drag-free prediction.']],
+    fric:[['Forces on a slope','Weight splits into <code>mg·sinθ</code> pulling down the slope and <code>mg·cosθ</code> pressing into it, which is the normal force N.'],['Friction','Friction is at most <code>μ·N</code>. A resting block slips only when <code>tanθ > μs</code>, whatever its mass.'],['Sliding','Once moving, kinetic friction <code>μk·N</code> applies and <code>a = g(sinθ − μk·cosθ)</code>. A negative a means the block slows to a stop.']],
+    mom:[['Momentum','Momentum is <code>p = m·v</code>. In a collision the total momentum before equals the total after.'],['Restitution','<code>e = 1</code> is a perfectly elastic bounce. <code>e = 0</code> makes the carts stick together and lose the most energy.'],['Energy','Kinetic energy <code>½mv²</code> is only conserved when e = 1. The rest becomes heat and sound. The end walls are perfectly elastic, so they change the total momentum.']]}[x];
+  const S=(label,unit,min,max,step,key)=>h(Slider,{label,unit,min,max,step,value:p[key],onChange:set(key)});
+  return h('main',null,
+    h('h1',null,'Physics Playground'),
+    h('p',null,'Three experiments with real equations: projectile motion, friction on a slope and colliding carts. Pick one, change the sliders and watch the numbers.'),
+    h('div',{className:'lab'},
+      h('div',null,
+        h('div',{className:'btns',style:{marginTop:0,marginBottom:10}},[['grav','Gravity'],['fric','Friction'],['mom','Momentum']].map(([k,l2])=>h('button',{key:k,className:'btn'+(x===k?' act':''),onClick:()=>pick(k,k==='grav'?'launch':k==='fric'?'breset':'creset')},l2))),
+        h('div',{id:'view'},h('canvas',{ref:cv,style:{width:'100%',height:'100%'},'aria-label':'Physics experiment'})),
+        h('div',{className:'card',style:{marginTop:14}},info.map((s2,i)=>h('div',{className:'step',key:i},h('em',null,i+1),h('p',null,h('strong',null,s2[0]+'. '),h('span',{dangerouslySetInnerHTML:{__html:s2[1]}})))))),
+      h('div',null,
+        h('div',{className:'stats'},st.map(([k,v])=>h(Stat,{key:k,k,v}))),
+        h('div',{className:'card'},
+          x==='grav'&&[S('Gravity','m/s²',1,25,.01,'g'),S('Launch speed','m/s',5,40,1,'v'),S('Launch angle','°',5,85,1,'ang'),S('Air drag','1/m',0,.05,.005,'drag'),
+            h('div',{key:'b',className:'btns'},h('button',{className:'btn act',onClick:()=>cmd.current.push('launch')},'Launch'),[['Moon',1.62],['Mars',3.71],['Earth',9.81],['Jupiter',24.79]].map(([l2,g])=>h('button',{key:l2,className:'btn',onClick:()=>set('g')(g)},l2)))],
+          x==='fric'&&[S('Block mass','kg',1,20,1,'m'),S('Slope angle','°',0,60,1,'inc'),S('Static friction μs','',0,1.2,.05,'mus'),S('Kinetic friction μk','',0,1.2,.05,'muk'),
+            h('div',{key:'b',className:'btns'},h('button',{className:'btn act',onClick:()=>cmd.current.push('pushd')},'Push down'),h('button',{className:'btn',onClick:()=>cmd.current.push('pushu')},'Push up'),h('button',{className:'btn',onClick:()=>cmd.current.push('breset')},'Reset block'))],
+          x==='mom'&&[S('Cart 1 mass','kg',.5,10,.5,'m1'),S('Cart 1 speed','m/s',-10,10,.5,'v1'),S('Cart 2 mass','kg',.5,10,.5,'m2'),S('Cart 2 speed','m/s',-10,10,.5,'v2'),S('Restitution e','',0,1,.05,'e'),
+            h('div',{key:'b',className:'btns'},h('button',{className:'btn act',onClick:()=>cmd.current.push('creset')},'Run again'))]),
+        h('div',{className:'card',style:{marginTop:14}},h('b',null,'Experiments'),TASKS.filter(x2=>x2[0][0]==='p').map(([id,t])=>h('div',{key:id,className:'task'},'○ ',t.replace('Physics: ','')))))));
+}
+
+function BuilderLab({onTask}){
+  const [tool,setTool]=useState('move'),[sel,setSel]=useState(null),[info,setInfo]=useState({msg:'Add a motor to power your machine.',ok:false});
+  const [saveName,setSaveName]=useState('My machine');
+  const [savedMachines,setSavedMachines]=useState(()=>{try{return JSON.parse(localStorage.getItem('mechlab-machines')||'[]')}catch(e){return[]}});
+  const [,bump]=useState(0);
+  const parts=useRef([]),links=useRef([]),nid=useRef(1),drag=useRef(null),pend=useRef(null),cv=useRef(null),tk=useRef(onTask);tk.current=onTask;
+  const toolR=useRef(tool);toolR.current=tool;
+  const selR=useRef(null);selR.current=sel;
+  const MOD=3.6,D2=Math.PI*2,radOf=p=>p.type==='gear'?p.teeth*MOD/2:p.type==='motor'?30:34;
+  const mk=(type,x,y)=>({id:nid.current++,type,x,y,ang:0,teeth:16,rpm:120,tq:5,load:2,w:0,Tav:0,on:false});
+  useEffect(()=>{
+    const c=cv.current,cx=c.getContext('2d');let raf,last=performance.now(),n=0;
+    const fit=()=>{const d=devicePixelRatio||1;c.width=c.clientWidth*d;c.height=c.clientHeight*d;cx.setTransform(d,0,0,d,0,0)};fit();addEventListener('resize',fit);
+    const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+    const hit=(x,y)=>[...parts.current].reverse().find(p=>Math.hypot(p.x-x,p.y-y)<=radOf(p)+4);
+    c.onpointerdown=e=>{const [x,y]=pos(e),p=hit(x,y);
+      if(toolR.current==='link'){if(p){const a=pend.current;if(a&&a!==p.id){if(!links.current.some(l=>(l[0]===a&&l[1]===p.id)||(l[1]===a&&l[0]===p.id)))links.current.push([a,p.id]);tk.current('m_shaft');pend.current=null}else pend.current=p.id;setSel(p.id)}return}
+      if(p){drag.current={id:p.id,dx:p.x-x,dy:p.y-y,fromPal:false,sx:e.clientX,sy:e.clientY,moved:false};setSel(p.id);bump(k=>k+1)}else setSel(null)};
+    const mv=e=>{const d=drag.current;if(!d)return;const [x,y]=pos(e),p=parts.current.find(q=>q.id===d.id);if(p){p.x=x+d.dx;p.y=y+d.dy}if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>6)d.moved=true};
+    const up=e=>{const d=drag.current;if(!d)return;drag.current=null;const r=c.getBoundingClientRect(),p=parts.current.find(q=>q.id===d.id);if(!p)return;
+      const inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom,cnt=parts.current.length;
+      if(d.fromPal&&!inside){if(d.moved){parts.current=parts.current.filter(q=>q!==p);setSel(null);bump(k=>k+1);return}p.x=r.width*(.2+.12*(cnt%6));p.y=r.height*(.3+.2*(cnt%3))}
+      p.x=Math.max(radOf(p),Math.min(r.width-radOf(p),p.x));p.y=Math.max(radOf(p),Math.min(r.height-radOf(p),p.y));
+      if(p.type==='gear')parts.current.forEach(q=>{if(q!==p&&q.type==='gear'){const dd=Math.hypot(p.x-q.x,p.y-q.y),t=radOf(p)+radOf(q);if(dd>0&&Math.abs(dd-t)<14){p.x=q.x+(p.x-q.x)*t/dd;p.y=q.y+(p.y-q.y)*t/dd}}});
+      bump(k=>k+1)};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);
+    const solve=()=>{const P=parts.current,L=links.current,by=new Map(P.map(p=>[p.id,p]));
+      P.forEach(p=>{p.w=0;p.Tav=0;p.on=false});
+      const nb=p=>{const o=[];L.forEach(([a,b])=>{if(a===p.id&&by.has(b))o.push([by.get(b),0]);if(b===p.id&&by.has(a))o.push([by.get(a),0])});
+        if(p.type==='gear')P.forEach(q=>{if(q!==p&&q.type==='gear'&&Math.abs(Math.hypot(p.x-q.x,p.y-q.y)-radOf(p)-radOf(q))<=6)o.push([q,1])});return o};
+      let jam=false,stall=false,need=0,have=0,meshed=false,reduce=false;
+      P.filter(p=>p.type==='motor').forEach(m=>{
+        const seen=new Map([[m,{w:m.rpm*D2/60,rho:1,eta:1,ang:m.ang}]]),q=[m];let nd=0,loads=0;
+        while(q.length){const p=q.shift(),s=seen.get(p);
+          for(const [c2,k] of nb(p)){let ns;
+            if(!k)ns={w:s.w,rho:s.rho,eta:s.eta,ang:s.ang};
+            else{const phi=Math.atan2(c2.y-p.y,c2.x-p.x);ns={w:-s.w*p.teeth/c2.teeth,rho:s.rho*p.teeth/c2.teeth,eta:s.eta*.98,ang:phi+Math.PI-(Math.PI-(phi-s.ang)*p.teeth)/c2.teeth};meshed=true}
+            const o=seen.get(c2);if(o){if(Math.abs(o.w-ns.w)>1e-6)jam=true;continue}
+            seen.set(c2,ns);q.push(c2)}}
+        seen.forEach((s,p)=>{if(p.type==='fly'){nd+=p.load*s.rho/s.eta;loads+=p.load}});
+        const st=nd>m.tq;if(st)stall=true;need+=nd;have+=m.tq;if(!st&&loads>m.tq)reduce=true;
+        seen.forEach((s,p)=>{p.on=true;p.w=st?0:s.w;p.Tav=m.tq*s.eta/s.rho;p.ang=s.ang})});
+      if(jam)P.forEach(p=>{p.w=0});
+      return{jam,stall,need,have,drive:meshed&&P.some(p=>p.type==='gear'&&p.w!==0),reduce,motors:P.some(p=>p.type==='motor')}};
+    const gear=(p,col)=>{const m=MOD,r=p.teeth*m/2,ro=r+m,rr=r-1.25*m,pt=D2/p.teeth;cx.beginPath();
+      for(let i=0;i<p.teeth;i++){const a=p.ang+i*pt;[[rr,-.5],[rr,-.28],[ro,-.15],[ro,.15],[rr,.28]].forEach(([k,f],j)=>{const t=a+f*pt;cx[(i+j)?'lineTo':'moveTo'](p.x+k*Math.cos(t),p.y+k*Math.sin(t))})}
+      cx.closePath();cx.fillStyle='#1b1e26';cx.fill();cx.lineWidth=2;cx.strokeStyle=col;cx.stroke();
+      cx.beginPath();cx.arc(p.x,p.y,rr*.3,0,7);cx.stroke();cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+rr*.85*Math.cos(p.ang),p.y+rr*.85*Math.sin(p.ang));cx.stroke();
+      cx.fillStyle=col;cx.fillText(p.teeth+'T',p.x,p.y+rr*.62)};
+    const tick=t=>{
+      const dt=Math.min((t-last)/1000,.05);last=t;const w=c.clientWidth,hh=c.clientHeight,P=parts.current;
+      P.forEach(p=>{if(p.type==='motor'&&p.w)p.ang+=p.w*dt*.1});
+      const res=solve();cx.clearRect(0,0,w,hh);cx.font='600 11px JetBrains Mono, monospace';cx.textAlign='center';
+      cx.strokeStyle='#d08a4a';cx.lineWidth=6;cx.lineCap='round';links.current.forEach(([a,b])=>{const A=P.find(p=>p.id===a),B=P.find(p=>p.id===b);if(A&&B){cx.beginPath();cx.moveTo(A.x,A.y);cx.lineTo(B.x,B.y);cx.stroke()}});cx.lineCap='butt';
+      P.forEach(p=>{const col=res.jam&&p.on?'#f87171':p.on?'#34d399':'#8b91a1';
+        if(p.type==='gear')gear(p,col);
+        else if(p.type==='motor'){cx.fillStyle='#1b1e26';cx.strokeStyle='#8b5cf6';cx.lineWidth=3;cx.fillRect(p.x-32,p.y-22,64,44);cx.strokeRect(p.x-32,p.y-22,64,44);cx.fillStyle='#8b5cf6';cx.fillText('MOTOR',p.x,p.y-8);cx.beginPath();cx.arc(p.x,p.y+8,9,0,7);cx.fill();cx.strokeStyle='#e8eaf0';cx.beginPath();cx.moveTo(p.x,p.y+8);cx.lineTo(p.x+9*Math.cos(p.ang),p.y+8+9*Math.sin(p.ang));cx.stroke()}
+        else{cx.fillStyle='#1b1e26';cx.strokeStyle=col;cx.lineWidth=7;cx.beginPath();cx.arc(p.x,p.y,29,0,7);cx.fill();cx.stroke();cx.lineWidth=3;for(let i=0;i<4;i++){const a=p.ang+i*Math.PI/2;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+26*Math.cos(a),p.y+26*Math.sin(a));cx.stroke()}cx.fillStyle=col;cx.fillText(p.load+'Nm',p.x,p.y+3)}
+        if(p.on&&p.w){cx.fillStyle='#e8eaf0';cx.fillText((Math.abs(p.w)*60/D2).toFixed(0)+' rpm',p.x,p.y-radOf(p)-6)}
+        if(p.id===selR.current){cx.strokeStyle='#e8eaf0';cx.lineWidth=1.5;cx.setLineDash([5,4]);cx.beginPath();cx.arc(p.x,p.y,radOf(p)+8,0,7);cx.stroke();cx.setLineDash([])}
+        if(p.id===pend.current){cx.strokeStyle='#d08a4a';cx.beginPath();cx.arc(p.x,p.y,radOf(p)+12,0,7);cx.stroke()}});
+      if(!P.length){cx.fillStyle='#8b91a1';cx.font='14px Space Grotesk, sans-serif';cx.fillText('Drag parts here, or tap a part to add it',w/2,hh/2)}
+      if(res.drive)tk.current('m_drive');if(res.jam)tk.current('m_jam');if(res.reduce)tk.current('m_reduce');
+      if(++n%6===0)setInfo(!res.motors?{msg:'Add a motor to power your machine.',ok:false}:res.jam?{msg:'JAMMED: these gears form a loop that cannot turn.',ok:false}:res.stall?{msg:'STALLED: loads need '+res.need.toFixed(1)+' N·m at the motor but it gives '+res.have.toFixed(1)+'. Add a gear reduction.',ok:false}:{msg:'Running: '+P.length+' parts, '+links.current.length+' shafts',ok:true});
+      raf=requestAnimationFrame(tick)};
+    raf=requestAnimationFrame(tick);
+    return()=>{cancelAnimationFrame(raf);removeEventListener('resize',fit);removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
+  },[]);
+  const fromPal=type=>e=>{e.preventDefault();const r=cv.current.getBoundingClientRect(),p=mk(type,Math.max(35,Math.min(r.width-35,e.clientX-r.left)),Math.max(35,Math.min(r.height-35,e.clientY-r.top)));parts.current.push(p);drag.current={id:p.id,dx:0,dy:0,fromPal:true,sx:e.clientX,sy:e.clientY,moved:false};setSel(p.id);bump(k=>k+1)};
+  const sp=parts.current.find(p=>p.id===sel),re=()=>bump(k=>k+1);
+  const persistMachines=list=>{setSavedMachines(list);try{localStorage.setItem('mechlab-machines',JSON.stringify(list))}catch(e){setInfo({msg:'Could not save: browser storage may be full or unavailable.',ok:false})}};
+  const saveMachine=()=>{if(!parts.current.length){setInfo({msg:'Add at least one component before saving.',ok:false});return}
+    const entry={id:Date.now(),name:(saveName.trim()||'Untitled machine').slice(0,40),parts:parts.current.map(p=>({...p})),links:links.current.map(l=>[...l]),savedAt:new Date().toISOString()};
+    persistMachines([entry,...savedMachines].slice(0,20));setInfo({msg:'Saved “'+entry.name+'” on this device.',ok:true})};
+  const loadMachine=entry=>{parts.current=entry.parts.map(p=>({...p}));links.current=entry.links.map(l=>[...l]);nid.current=Math.max(0,...parts.current.map(p=>p.id))+1;setSel(null);pend.current=null;re();setInfo({msg:'Loaded “'+entry.name+'”.',ok:true})};
+  const deleteMachine=id=>persistMachines(savedMachines.filter(x=>x.id!==id));
+  const example=()=>{const w=cv.current.clientWidth,hh=cv.current.clientHeight,A=mk('gear',w/2-86.4,hh*.32),B=mk('gear',w/2,hh*.32),M=mk('motor',A.x,hh*.74),F=mk('fly',B.x,hh*.74);
+    A.teeth=12;B.teeth=36;M.rpm=240;M.tq=3;F.load=8;parts.current=[M,A,B,F];links.current=[[M.id,A.id],[B.id,F.id]];setSel(null);re()};
+  const steps=[['Place parts','Drag a part from the bar onto the canvas, or tap it to drop one in. Drag parts to move them.'],['Join with a shaft','Turn on Shaft link, then tap two parts. Shafted parts turn at the same speed, which lets two gears share one axle.'],['Mesh gears','Drop a gear against another and it snaps into mesh. Output speed is <code>RPM(in) × teeth(in) / teeth(out)</code> and the direction reverses.'],['Torque and jams','A reduction trades speed for torque. The motor must supply <code>load × speed ratio / efficiency</code> or it stalls. An odd loop of meshed gears jams.']];
+  return h('main',null,
+    h('h1',null,'Machine Builder'),
+    h('p',null,'Build a working machine: a motor, gears, shafts and a load. The simulation solves speed, direction and torque through every connection.'),
+    h('div',{className:'lab'},
+      h('div',null,
+        h('div',{className:'btns',style:{marginTop:0,marginBottom:10}},[['motor','Motor'],['gear','Gear'],['fly','Flywheel load']].map(([k,l2])=>h('button',{key:k,className:'btn',style:{touchAction:'none'},onPointerDown:fromPal(k)},'+ '+l2))),
+        h('div',{id:'view'},h('canvas',{ref:cv,style:{width:'100%',height:'100%',touchAction:'none'},'aria-label':'Machine workspace'})),
+        h('div',{className:'card',style:{marginTop:14}},steps.map((s2,i)=>h('div',{className:'step',key:i},h('em',null,i+1),h('p',null,h('strong',null,s2[0]+'. '),h('span',{dangerouslySetInnerHTML:{__html:s2[1]}})))))),
+      h('div',null,
+        h('div',{className:'card',style:{marginBottom:14}},h('span',{className:'tag'+(info.ok?' on':'')},info.ok?'RUNNING':'STATUS'),h('p',{style:{marginTop:8,color:info.ok?'var(--green)':'var(--text)'}},info.msg),
+          h('div',{className:'btns'},h('button',{className:'btn'+(tool==='link'?' act':''),onClick:()=>{pend.current=null;setTool(tool==='link'?'move':'link')}},tool==='link'?'Shaft link: ON':'Shaft link'),h('button',{className:'btn',onClick:example},'Load example'),h('button',{className:'btn',onClick:()=>{parts.current=[];links.current=[];setSel(null);re()}},'Clear all')),
+          h('div',{style:{borderTop:'1px solid var(--line)',marginTop:14,paddingTop:12}},
+            h('b',null,'Saved machines'),
+            h('p',{style:{fontSize:12,margin:'5px 0 8px'}},'Save your current build on this device and reopen it later.'),
+            h('input',{value:saveName,onChange:e=>setSaveName(e.target.value),maxLength:40,placeholder:'Name this machine','aria-label':'Machine name',style:{width:'100%',padding:'11px',borderRadius:9,border:'1px solid var(--line)',background:'var(--panel2)',color:'var(--text)',font:'inherit',marginBottom:8}}),
+            h('button',{className:'btn act',onClick:saveMachine,style:{width:'100%'}},'Save current machine'),
+            savedMachines.length?h('div',{style:{display:'grid',gap:7,marginTop:10}},savedMachines.map(entry=>h('div',{key:entry.id,style:{display:'flex',alignItems:'center',gap:7,background:'var(--panel2)',padding:8,borderRadius:9}},
+              h('div',{style:{minWidth:0,flex:1}},h('b',{style:{display:'block',fontSize:13,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},entry.name),h('small',{style:{color:'var(--mute)'}},entry.parts.length+' parts')),
+              h('button',{className:'btn',onClick:()=>loadMachine(entry)},'Load'),
+              h('button',{className:'btn',onClick:()=>deleteMachine(entry.id),'aria-label':'Delete '+entry.name},'×')
+            ))):h('p',{style:{fontSize:12,marginTop:8}},'No saved machines yet.')
+          ),
+          tool==='link'&&h('p',{style:{marginTop:8,fontSize:13}},'Tap one part, then another, to join them with a shaft.')),
+        sp&&h('div',{className:'card'},h('b',null,{motor:'Motor',gear:'Gear',fly:'Flywheel load'}[sp.type]),
+          h('div',{className:'stats',style:{marginTop:10}},h(Stat,{k:'Speed',v:sp.on?(Math.abs(sp.w)*60/D2).toFixed(0)+' RPM':'not driven'}),h(Stat,{k:'Direction',v:sp.w?(sp.w>0?'Clockwise':'Counter-CW'):'—'}),h(Stat,{k:'Torque available',v:sp.on?sp.Tav.toFixed(1)+' N·m':'—'})),
+          sp.type==='gear'&&h(Slider,{label:'Teeth',unit:'T',min:8,max:48,step:1,value:sp.teeth,onChange:v=>{sp.teeth=v;re()}}),
+          sp.type==='motor'&&[h(Slider,{key:'r',label:'Motor speed',unit:'RPM',min:30,max:600,step:10,value:sp.rpm,onChange:v=>{sp.rpm=v;re()}}),h(Slider,{key:'t',label:'Motor torque',unit:'N·m',min:.5,max:20,step:.5,value:sp.tq,onChange:v=>{sp.tq=v;re()}})],
+          sp.type==='fly'&&h(Slider,{label:'Load torque',unit:'N·m',min:0,max:20,step:.5,value:sp.load,onChange:v=>{sp.load=v;re()}}),
+          h('div',{className:'btns'},h('button',{className:'btn',onClick:()=>{links.current=links.current.filter(l=>l[0]!==sp.id&&l[1]!==sp.id);re()}},'Remove shafts'),h('button',{className:'btn',onClick:()=>{parts.current=parts.current.filter(p=>p!==sp);links.current=links.current.filter(l=>l[0]!==sp.id&&l[1]!==sp.id);setSel(null);re()}},'Delete part')),
+          sp.type==='gear'&&h('p',{style:{marginTop:10,fontSize:13}},'After changing teeth, drag the gear again to re-mesh it.')),
+        h('div',{className:'card',style:{marginTop:14}},h('b',null,'Experiments'),TASKS.filter(x2=>x2[0][0]==='m').map(([id,t])=>h('div',{key:id,className:'task'},'○ ',t.replace('Builder: ','')))))));
+}
+
+function App(){
+  const hv=()=>{const x=location.hash.slice(1);return['motor','engine','gear','physics','builder'].includes(x)?x:'home'};
+  const [view,setView]=useState(hv),[prog,setProg]=useState(load),stack=useRef([]),cur=useRef(view);
+  useEffect(()=>{const f=()=>{const v=hv();if(v!==cur.current){cur.current=v;setView(v);scrollTo(0,0)}};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
+  const show=v=>{cur.current=v;setView(v);scrollTo(0,0);try{location.hash=v==='home'?'':v}catch(e){}};
+  const go=id=>{if(id===cur.current)return;stack.current.push(cur.current);show(id)};
+  const back=()=>show(stack.current.pop()||'home');
+  const bref=useRef(back);bref.current=back;
+  useEffect(()=>{const k=e=>{if((e.key==='Escape'||(e.altKey&&e.key==='ArrowLeft'))&&cur.current!=='home'){e.preventDefault();bref.current()}};addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
+  useEffect(()=>{try{localStorage.setItem('mechlab',JSON.stringify(prog))}catch(e){}},[prog]);
+  const task=id=>setProg(o=>{if(o.tasks[id])return o;const t=TASKS.find(x=>x[0]===id)[1];
+    return{tasks:Object.assign({},o.tasks,{[id]:1}),recent:[{text:(id[0]==='g'?'Gearbox Lab: ':id[0]==='e'?'Engine Lab: ':id[0]==='p'?'Physics Lab: ':id[0]==='m'?'Builder Lab: ':'Motor Lab: ')+t,when:new Date().toLocaleDateString()}].concat(o.recent).slice(0,4)}});
+  return h('div',null,h('header',null,view!=='home'&&h('button',{className:'btn back hdrback',onClick:back,'aria-label':'Go back'},'← Back'),h('button',{className:'logo',onClick:()=>go('home')},'Mech',h('b',null,'Lab')),h('span',{className:'crumb'},view==='home'?'/dashboard':'/'+view+'-lab'),
+    view!=='home'&&h('button',{className:'btn',style:{marginLeft:'auto'},onClick:()=>go('home')},'Dashboard')),
+    view!=='home'&&h('div',{className:'pagebar'},h('button',{className:'btn back',onClick:back,'aria-label':'Go back',title:'Back (Esc)'},'← Back')),view==='home'?h(Dashboard,{prog,open:go,reset:()=>setProg({tasks:{},recent:[]})}):view==='builder'?h(BuilderLab,{onTask:task}):view==='physics'?h(PhysicsLab,{onTask:task}):view==='engine'?h(EngineLab,{onTask:task}):view==='gear'?h(GearLab,{onTask:task}):h(MotorLab,{onTask:task}));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>
